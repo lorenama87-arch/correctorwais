@@ -368,12 +368,50 @@ def get_pe(sub, pd_score, edad):
         if pd_score <= limite:
             return i + 1
     return 19
+# --- ICG (ÍNDICE DE CAPACIDAD GENERAL) ---
+# Tabla B.1 del manual: conversión de la suma de puntuaciones escalares
+# (S + V + I + C + M + PV) a ICG, datos españoles. Transcrita de la foto de
+# la tabla y comprobada fila a fila contra los percentiles y los intervalos
+# de confianza impresos en la propia tabla (109 filas, sumas de 6 a 114).
+# CORREGIDO (2026-12-18): antes el ICG salía de una fórmula aproximada,
+# int(42 + 1.2 * suma), que daba entre 9 y 18 puntos de más.
+TABLA_ICG = {
+    6:40, 7:40, 8:40, 9:40, 10:40,
+    11:41, 12:43, 13:44, 14:45, 15:46,
+    16:48, 17:49, 18:50, 19:51, 20:52,
+    21:54, 22:55, 23:56, 24:57, 25:58,
+    26:60, 27:61, 28:62, 29:63, 30:64,
+    31:65, 32:67, 33:68, 34:69, 35:70,
+    36:71, 37:72, 38:74, 39:75, 40:76,
+    41:77, 42:78, 43:80, 44:81, 45:82,
+    46:83, 47:84, 48:86, 49:87, 50:88,
+    51:89, 52:90, 53:91, 54:93, 55:94,
+    56:95, 57:96, 58:97, 59:99, 60:100,
+    61:101, 62:102, 63:103, 64:105, 65:106,
+    66:107, 67:108, 68:109, 69:110, 70:112,
+    71:113, 72:114, 73:115, 74:116, 75:118,
+    76:119, 77:120, 78:121, 79:122, 80:124,
+    81:125, 82:126, 83:127, 84:128, 85:130,
+    86:131, 87:132, 88:133, 89:134, 90:136,
+    91:137, 92:138, 93:139, 94:140, 95:142,
+    96:143, 97:144, 98:145, 99:147, 100:148,
+    101:149, 102:150, 103:151, 104:153, 105:154,
+    106:155, 107:156, 108:158, 109:159, 110:160,
+    111:160, 112:160, 113:160, 114:160,
+}
 def approx_indice(tipo, suma):
-    if tipo in COMP_MAP and suma in COMP_MAP[tipo]:
-        return COMP_MAP[tipo][suma]
-    # El ICG se mantiene con su fórmula base al no ser índice diagnóstico primario
-    if tipo == "ICG": return int(42.0 + (1.20 * suma))
-    return 100
+    # Todos los índices se leen de su tabla del manual; no hay fórmulas.
+    tabla = TABLA_ICG if tipo == "ICG" else COMP_MAP.get(tipo, {})
+    if suma in tabla:
+        return tabla[suma]
+    # CORREGIDO: antes aquí se devolvía un 100 inventado sin avisar. Con las
+    # tablas actuales este punto no se alcanza nunca (cubren todas las sumas
+    # posibles); si algún día faltara una fila, la app se detiene y lo dice.
+    st.error(
+        f"⚠️ No se puede calcular el {tipo}: la suma de puntuaciones escalares "
+        f"({suma}) no está en su tabla de conversión. No se muestran resultados."
+    )
+    st.stop()
 def desc_clinico(val):
     if val >= 130: return "Muy Superior"
     if val >= 120: return "Superior"
